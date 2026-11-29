@@ -1,430 +1,313 @@
-41443142
-作業二
+# 41443142
 
-解題說明
-第一題：實作 Polynomial 類別及其抽象資料型別 (ADT)
-我透過將兩張圖的程式碼組合在一起，使的 term 與 Polynomial 類別搭起框架，然後再填入 add , mult 還有 eval 功能，並且我加入擴容部分， 使 termArray 不用擔心空間用完
+作業一
 
-功能add:
-建立一個新的多項式物件 c 用來儲存結果，建立兩指標用來表示 a , b 的多項式
-while 判斷未超過當前陣列長度，並透過 exp 來判斷指數相等就相加，指數不相等就移位到相同指數計算
-for 做結尾把剩下的部分放入 c，最後 return c
-功能mult:
-建立一個新的多項式物件 d 用來儲存結果
-for 迴圈把每一個係數相乘指數相加
-新係數不等於 0 就填入暫存多項式中
-利用功能 add 把所有係數相加，最後 return d
-功能eval:
-建立一個 total 值來儲存算好的數
-for 迴圈帶入數字，並計算 x 的次方乘以係數
-算完的值加入 total ，最後 return total
-功能newterm:
-如果係數等於 0 ，回傳空值
-如果空間滿了，就把空間翻倍，建立新空間複製資料丟回去，丟回去前順便刪掉舊空間
-將新資料存入空間
-第二題:編寫 C++ 函數來輸入和輸出多項式並且重載 << 和 >> 運算子
-ostream& operator<< (用來輸出)
-如果多項式中沒有任何非零項，直接印出 0 並結束
-如果這不是第一項，該項係數為正數，補上 + 號
-輸出標準格式(ex:3x^2+...)
-istream& operator>> (用來輸入)
-先向使用者詢問共有幾項
-將輸入的係數與指數作為新項加入到物件 p 的動態陣列 termArray
-程式實作
-以下為第一二題共用程式碼：
+## 解題說明
 
-#include <iostream>
-#include <cmath>
+### 第一題：Ackermann 函數
+
+需要用遞迴與非遞迴兩種方式來解決問題
+輸入整數m和n
+
+函式A:遞迴版Ackermann
+輸入條件三個:
+
+1. m==0時,回傳n+1
+2. n==0時,回傳函式A,並設m=m-1,n=1
+3. 其他狀況時,回傳函式A,並設m=m-1,n=A(m,n-1)
+
+經過計算後,回傳函式A值
+
+函式B:非遞迴版Ackermann
+
+1. 使用動態記憶體配置,設定top=-1
+2. 用push_stack推入初始m
+3. 如果top>=0,推出top數值判斷與計算
+4. 如果m==0,n+1
+5. 否則判斷n==0,n=1
+6. 其他則判斷推入數值m-1,再推入數值m,最後n-1
+7. 清空堆疊函式最後回傳數值n
+
+使用自製堆疊函式push_stack和pop_stack達成
+- push_stack使用動態擴容避免動態記憶體空間用完,同時可以將數值推入堆疊的top
+- pop_stack推出數值並回傳給函式B
+
+### 第二題:冪集合
+
+輸入字串a,並交由powerset函式來計算與印出
+
+設定函式Powerset:
+
+1. 設定初始選定值index==0,選定組合為""
+2. 再來開啟第一步,執行選與不選的遞迴
+3. 執行遞迴同時,將選完的組合存入字串current
+4. 如果選取值index==a的長度,印出( ,進入迴圈執行印出選定組合,在印出)
+5. 最後迴傳答案
+
+		- 例如:輸入字串a,b,c
+   			不選a不選b不選c,答案印出()
+   			不選a不選b選c,答案印出(c)
+   			不選a選b不選c,答案印出(b)
+   			不選a選b選c,答案印出(b,c)
+   			選a不選b不選c,答案印出(a)
+   			以此類推直到印出所有答案
+
+## 程式實作
+
+以下為第一題程式碼：
+
+```cpp
+#include<iostream>
+#include<cmath>
+
 using namespace std;
 
-class Polynomial;
-class Term
+void push_stack(int*& s, int& top, int& capacity, int val)
 {
-	friend class Polynomial;
-	friend ostream& operator<<(ostream& os, const Polynomial& p);
-	private:
-		float coef;
-		int exp;
-};
-class Polynomial
-{
-	private:
-		Term *termArray;
-		int capacity;
-		int terms;
-	public:
-		Polynomial() :capacity(2), terms(0)
+	top++;
+	if (top >= capacity)
+	{
+		int new_capacity = capacity * 2;
+		int* new_s = new int[new_capacity];
+		for (int i = 0; i < capacity; i++)
 		{
-			termArray = new Term[capacity];
+			new_s[i] = s[i];
 		}
-		Polynomial Add(const Polynomial b)
-		{
-			Polynomial c;
-			int aPos = 0, bPos = 0;
-			while((aPos<terms)&&(bPos<b.terms))
-			{
-				if (termArray[aPos].exp == b.termArray[bPos].exp)
-				{
-					float t = termArray[aPos].coef + b.termArray[bPos].coef;
-					if (t) c.newTerm(t,termArray[aPos].exp);
-					aPos++;
-					bPos++;
-				}
-				else if (termArray[aPos].exp < b.termArray[bPos].exp)
-				{
-					c.newTerm(b.termArray[bPos].coef,b.termArray[bPos].exp);
-					bPos++;
-				}
-				else
-				{
-					c.newTerm(termArray[aPos].coef, termArray[aPos].exp);
-					aPos++;
-				}
-			}
-			for (; aPos < terms; aPos++)
-			{
-				c.newTerm(termArray[aPos].coef,termArray[aPos].exp);
-			}
-			for (; bPos < b.terms; bPos++)
-			{
-				c.newTerm(b.termArray[bPos].coef, b.termArray[bPos].exp);
-			}
-			return c;
-		}
-		Polynomial Mult(Polynomial b)
-		{
-			Polynomial d;
-			for (int i = 0; i < terms; i++)
-			{
-				Polynomial temp;
-				for (int j = 0; j < b.terms; j++)
-				{
-					float ncoef= termArray[i].coef * b.termArray[j].coef;
-					int nexp = termArray[i].exp + b.termArray[j].exp;
-					if (ncoef != 0)
-					{
-						temp.newTerm(ncoef, nexp);
-					}
-				}
-				d = d.Add(temp);
-			}
-			return d;
-		}
-		float Eval(float x)
-		{
-			float total = 0;
-			for (int i = 0; i < terms; i++) {
-				total += termArray[i].coef * pow(x, termArray[i].exp);
-			}
-			return total;
-		}
-		void newTerm(const float theCoef, const int theExp)
-		{
-			if (theCoef == 0)return;
-			if (terms == capacity)
-			{
-				capacity *= 2;
-				Term* temp = new Term[capacity];
-				copy(termArray,termArray+terms,temp);
-				delete []termArray;
-				termArray = temp;
-			}
-			termArray[terms].coef = theCoef;
-			termArray[terms++].exp = theExp;
-		}
-		friend ostream& operator<<(ostream& os, const Polynomial& p);
-		friend istream& operator>>(istream& is, Polynomial& p);
-};
-ostream& operator<<(ostream& os, const Polynomial& p) {
-	if (p.terms == 0) {
-		os << "0";
-		return os;
+		delete[] s;
+		s = new_s;
+		capacity = new_capacity;
 	}
-	for (int i = 0; i < p.terms; i++) {
-		if (i > 0 && p.termArray[i].coef > 0) os << "+";
-		os << p.termArray[i].coef << "x^" << p.termArray[i].exp;
-	}
-	return os;
+	s[top] = val;
 }
 
-istream& operator>>(istream& is, Polynomial& p) {
-	int numTerms;
-	cout << "輸入非零項的總個數: ";
-	is >> numTerms;
-	for (int i = 0; i < numTerms; i++) {
-		float c;
-		int e;
-		cout << "輸入第 " << i + 1 << " 項的係數與指數: ";
-		is >> c >> e;
-		p.newTerm(c, e);
-	}
-	return is;
+int pop_stack(int*& s, int& top)
+{
+	int val = s[top];
+	top--;
+	return val;
 }
+
+// 遞迴版本
+int A(int m, int n)
+{
+	if (m == 0)
+	{
+		return n + 1;
+	}
+	else if (n == 0)
+	{
+		return A(m - 1, 1);
+	}
+	else
+	{
+		return A(m - 1, A(m, n - 1));
+	}
+}
+
+// 非遞迴版本 (自訂 Stack)
+int B(int m, int n)
+{
+	int capacity = 16;
+	int top = -1;
+	int* s = new int[capacity];
+	push_stack(s, top, capacity, m);
+	while (top >= 0)
+	{
+		m = pop_stack(s, top);
+		if (m == 0)
+		{
+			n++;
+		}
+		else if (n == 0)
+		{
+			push_stack(s, top, capacity, m - 1);
+			n = 1;
+		}
+		else
+		{
+			push_stack(s, top, capacity, m - 1);
+			push_stack(s, top, capacity, m);
+			n--;
+		}
+	}
+	delete[] s;
+	return n;
+}
+
 int main()
 {
-	Polynomial p1, p2, p3, p4,p5;
-	int x, op;
-	cout << "=== 開始輸入第一個多項式 ===" << endl;
-	cin >> p1;
-	cout << "=== 開始輸入第二個多項式 ===" << endl;
-	cin >> p2;
-	p3 = p1.Add(p2);
-	p4 = p1.Mult(p2);
-	cout << "選功能:";
-	cin >> op;
-	switch(op)
+	int m, n, a, b;
+	while (cin >> m >> n)
 	{
-		case 1:
-			p3 = p1.Add(p2);
-			cout << "相加=>" << p3 << endl;
-			break;
-		case 2:
-			p4 = p1.Mult(p2);
-			cout << "相乘=>" << p4 << endl;
-			break;
-		case 3:
-			cin >> x;
-			cout << "相加=" << p3.Eval(x) << endl;
-			cout << "相乘=" << p4.Eval(x) << endl;
-			break;
-		default:
-			break;
+		a = A(m, n);
+		cout << a << endl;
 
+		b = B(m, n);
+		cout << b << endl;
 	}
 	return 0;
 }
-效能分析
-第一題
-1. newTerm(theCoef, theExp) 函式
-時間複雜度：
-正常情況(不用空間翻倍): 
-O
-(
-1
-)
-觸發空間翻倍: 
-O
-(
-k
-)
- (k 為當前項數)
-空間複雜度： 
-O
-(
-1
-)
- (擴容需要 
-O
-(
-c
-a
-p
-a
-c
-i
-t
-y
-)
- )
-2. Add(b) 函式
-時間複雜度： 
-O
-(
-m
-+
-n
-)
-採用雙指標法走訪 A（m 項）與 B（n 項），迴圈每次比較指數後，至少會讓 aPos 或 bPos 前進 1 步，總比較與複製次數最多為 m + n 次
+```
 
-空間複雜度： 
-O
-(
-m
-+
-n
-)
-建立回傳的 Polynomial c，最壞情況下（兩多項式完全沒有相同的指數項），c 的 termArray 需要儲存 m + n 個項
+以下為第二題程式碼：
 
-3. Mult(b) 函式
-時間複雜度： 
-O
-(
-m
-2
-⋅
-n
-)
-外層迴圈走訪 
-A
- 的 
-m
- 個項，內層走訪 
-B
- 的 
-n
- 個項，單項相乘計算共執行 m x n次
-每次外層迴圈算出包含 
-n
- 項的 temp 後，會呼叫一次 d = d.Add(temp)
-隨迴圈推進，d 的項數會從 n 逐步累積到 m x n 在第 i 次疊加時，Add 的時間開銷為 
-O
-(
-i
-⋅
-n
-+
-n
-)
-總時間為 
-∑
-i
-=
-1
-m
-O
-(
-i
-⋅
-n
-)
-=
-O
-(
-m
-2
-⋅
-n
-)
-空間複雜度： 
-O
-(
-m
-⋅
-n
-)
-最終相乘結果 d 在最壞情況下（所有項指數組合皆不同）最多會產生 m x n 項
+```cpp
+#include <iostream>
+#include <string>
 
-4. Eval(x) 函式
-時間複雜度： 
-O
-(
-k
-)
-（k 為該多項式的項數）
-迴圈執行 k 次，每次進行一次 pow(x, exp) 與乘加運算
+using namespace std;
 
-空間複雜度： 
-O
-(
-1
-)
-僅使用單一浮點數變數 total 累加結果
 
-第二題
-1. 輸出運算子：operator<<
-時間複雜度： 
-O
-(
-N
-)
-迴圈會固定走訪 p.terms 次（共 N 項
-每次迴圈執行一次判斷與標準輸出串流（os << ...）寫入，單次操作耗時 
-O
-(
-1
-)
-總時間與多項式的項數 N 成正比
-空間複雜度： 
-O
-(
-1
-)
-函式僅採用 const Polynomial& p 引用傳遞，不會建立多項式的副本
-僅使用區域變數 i 進行計數，沒有額外配置動態記憶體或容器
-2. 輸入運算子：operator>>
-時間複雜度： 
-O
-(
-N
-)
-迴圈會根據使用者輸入的 numTerms（N 項）執行 N 次
-每次迴圈內部呼叫 p.newTerm(c, e)：
-正常情況下，插入項目為 
-O
-(
-1
-)
- 即使過程中觸發動態擴容，根據均攤分析，連續插入 N 項的總擴容複製成本為 
-O
-(
-N
-)
+void Powerset(const string& a, int index, string current)
+{
+	if (index == a.length())
+	{
+		cout << "(";
+		for (size_t i = 0; i < current.length(); i++)
+		{
+			cout << current[i];
+			if (i + 1 < current.length())
+			{
+				cout << ", ";
+			}
+		}
+		cout << ")" << endl;
+		return;
+	}
 
-平均分攤到每一步依然是線性時間 
-O
-(
-N
-)
-空間複雜度： 
-O
-(
-N
-)
-輸入過程中，newTerm 會根據輸入的項數 N 動態配置記憶體（new Term [capacity]\ ）
-最終 termArray 的大小會成長到能容納 N 個項（容量約為 
-O
-(
-N
-)
-）
-區域變數（i, c, e, numTerms）僅佔用 
-O
-(
-1
-)
- 的常數空間
-測試與驗證
-測試案例
-第一二題共用
-第一個多項式輸入 (P1)	第二個多項式輸入 (P2)	功能 (op)	程式實際輸出結果	驗證重點
-2
-3 2
-2 1	3
-4 2
--1 1
-5 0	1 (相加)	相加=>7x^2+1x^1+5x^0	一般多項式對應次方合併
-2
-5 3
-2 1	3
--5 3
-4 2
--2 1	1 (相加)	相加=>4x^2	
-5
-x
-3
- 與 
-−
-5
-x
-3
- 完全抵銷（if (t) 過濾 0 係數）
-2
-2 1
-3 0	0 (零多項式)	2 (相乘)	相乘=>0	乘數為 0 時的邊界條件處理
-編譯與執行指令
-第一二題共用
-g++ -O2 資料結構h2-1.cpp -o 資料結構h2-1.exe
-.\資料結構h2-1.exe
-2
-5 3
-2 1
-3
--5 3
-4 2
--2 1
-1
-相加=>4x^2
-申論及開發報告
-第一題主要是將提供程式補全並完善功能，在於一些邏輯上的問題，總讓人頭疼，我認為這是應該盡力培養好的專業素養
+	Powerset(a, index + 1, current);
 
-第二題則是對於第一題的程式補全了更多功能，這種輸入輸出的方法，我也是第一次完成，所以一開始我是沒有什麼頭緒的，後來深碗有提到類似議題，我才了解到還能這麼做
+	Powerset(a, index + 1, current + a[index]);
+}
+
+int main()
+{
+	string a;
+	while (cin >> a)
+	{
+		Powerset(a, 0, "");
+	}
+	return 0;
+}
+```
+
+## 效能分析
+
+### 第一題
+
+1. 時間複雜度:
+
+	整體時間複雜度： $O(A(m, n))$
+
+	詳細分析：每次執行遞迴呼叫或執行 B 的 while 迴圈次數，會與最終計算出來的結果數值 $A(m, n)$ 成正比。
+
+	隨 $m$ 值的變化，時間複雜度呈階梯式暴增：
+
+		 $m = 0$ ： $O(1)$ ，直接回傳 $n+1$ 。
+		 $m = 1$ ： $O(n)$ ，結果為 $n+2$ 。
+		 $m = 2$ ： $O(n)$ ，結果為 $2n+3$ 。
+		 $m = 3$ ： $O(2^n)$ ，呈指數級（Exponential）成長。
+		 $m = 4$ ： $O(2^{2^{\cdot^{\cdot^2}}})$（高度為 $n+3$ 的 2 的塔），呈超指數級（Hyper-exponential）成長。
+
+2. 空間複雜度:
+
+	整體空間複雜度： $O(A(m, n))$
+
+	詳細分析：
+
+	遞迴版 A(m, n)：
+
+		佔用記憶體：系統呼叫堆疊（Call Stack）。
+		空間大小：取決於最大遞迴深度。當 $m=3, n \ge 11$ 或 $m \ge 4$ 時，遞迴深度超過 Stack 限制，會發生 Stack Overflow。
+
+	非遞迴版 B(m, n)：
+
+		佔用記憶體：系統堆積區（Heap Memory，經由 new int[capacity] 配置）。
+		空間大小：取決於自訂 Stack 中元素數量的最大值。雖然突破了 Call Stack 的大小限制，但在 $m \ge 4$ 時，Stack 佔用的 Heap 記憶體會暴增至數 GB 甚至數 TB，最終引發 Out of Memory（記憶體耗盡）。
+
+### 第二題
+
+1. 時間複雜度:
+   整體時間複雜度： $O(n \cdot 2^n)$ (其中 $n$ 為字串長度 a.length())
+   
+   詳細分析：
+   
+   1. 遞迴樹節點數：
+
+      		- 對於長度為 $n$ 的字串，每個字元都有「選」與「不選」兩種分支，形成的二元決策樹共有 $2^n$ 個葉子節點（即 $2^n$ 個子集合）。
+   2. 單一節點開銷：
+
+			- 在到達葉子節點（index == a.length()）時，印出長度為 $\vert{}current\vert{}$ 的字串需花費$O(\vert{}current\vert{})$ 的時間，平均開銷為 $O(n)$。
+			- 在非葉子節點時，執行 current + a[index] 會建立新的 std::string 物件並複製內容，開銷同樣為 $O(n)$。
+   3. 總時間複雜度為樹的總節點數乘以單次操作成本：$O(2^n) \times O(n) = O(n \cdot 2^n)$。
+
+3. 空間複雜度:
+   整體空間複雜度：$O(n^2)$(若不考慮隱式複製優化為 $O(n^2)$；若僅算最大遞迴深度為 $O(n)$)
+   
+   詳細分析：
+   
+   1. Call Stack 深度：遞迴樹的最大深度為 $n + 1$（從 index = 0 到 index = n），因此系統 Call Stack 空間為 $O(n)$。
+   2. 記憶體複製開銷：
+
+      		- 由於參數採值傳遞（Pass-by-value） string current，每次遞迴呼叫都會複製一份字串。
+      		- 在最深的 Stack 層級中，同時存在於 Stack 上的字串長度總和約為 $1 + 2 + \dots + n = O(n^2)$。
+   3. 與回溯法 (Backtracking) 對比：若改用 引用傳遞（Pass-by-reference）string& current + push_back/pop_back，空間複雜度可最佳化至 $O(n)$。
+
+## 測試與驗證
+
+### 測試案例
+
+#### 第一題
+
+| M | N | 理論計算公式 / 過程         | 理論正確值  | 測試重點                       |
+|---|---|---------------------------|------------|--------------------------------|
+| 0 | 0 | $0 + 1$                   | 1          | 基本終止條件 (Base Case)        |
+| 0 | 5 | $5 + 1$                   | 6          | $m=0$ 的一般情況                |
+| 1 | 0 | $A(0, 1) = 1 + 1$         | 2          | $n=0$ 觸發 $A(m-1, 1)$ 的邊界   |
+| 1 | 3 | $n + 2 = 3 + 2$           | 5          | 線性成長階段                    |
+| 2 | 2 | $2 \times 2 + 3$          | 7          | 線性成長階段                    |
+| 3 | 1 | $2^{(1+3)} - 3 = 16 - 3$  | 13         | 指數成長開端                    |
+| 3 | 4 | $2^{(4+3)} - 3 = 128 - 3$ | 125        | 數字開始膨脹、Stack 開始動態擴容 |
+
+#### 第二題
+
+| 測試字串 a | 長度 n | 理論子集合數 ($2^n$) | 預期輸出結果                                   | 測試重點           |
+|-----------|--------|---------------------|-----------------------------------------------|-------------------|
+| a         | 1      | $2^1 = 2$           | () (a)                                        | 單一字元邊界測試   |
+| ab        | 2      | $2^2 = 4$           | () (b) (a) (a, b)                             | 一般基本組合       |
+| abc       | 3      | $2^3 = 8$           | () (c) (b) (b, c) (a) (a, c) (a, b) (a, b, c) | 標準三元素組合測試  |
+
+### 編譯與執行指令
+
+#### 第一題
+
+```shell
+g++ -O2 資料結構h1-1.cpp -o 資料結構h1-1.exe
+.\資料結構h1-1.exe
+3 4
+125
+125
+```
+
+#### 第二題
+
+```shell
+g++ -std=c++11 -O2 "資料結構h1-2.cpp" -o 資料結構h1-2.exe
+.\資料結構h1-2.exe
+a b c
+()
+(c)
+(b)
+(b,c)
+(a)
+(a,c)
+(a,b)
+(a,b,c)
+```
+
+## 申論及開發報告
+
+第一題主要來說就是就是寫遞迴與非遞迴的兩種辦法,透過題目給的公式可以解決遞迴的方法,非遞迴的方式則是由堆疊來執行,因為規定限制沒法直接使用堆疊,所以只能自製堆疊,當然還得記得堆疊先進後出的順序
+
+第二題主要是使用遞迴運算,一個一個慢慢搜出來的,先從都不選開始,第一步先選最後一個,類似樹狀結構,分枝是選與不選,然後一直選到到全部都選在結束印出
+

@@ -1,0 +1,304 @@
+#include <iostream>
+#include <cmath>
+
+using namespace std;
+
+template <class T> class Chain;
+template <class T> class CircularChain;
+template <class T> class ChainIterator;
+
+template <class T>
+class ChainNode
+{
+    friend class Chain<T>;
+    friend class CircularChain<T>;
+    friend class ChainIterator<T>;
+private:
+    T data;
+    ChainNode<T>* link;
+public:
+    ChainNode() : link(nullptr) {}
+    ChainNode(const T& element, ChainNode<T>* next = nullptr):data(element), link(next) {}
+};
+template <class T>
+class ChainIterator
+{
+private:
+    ChainNode<T>* current;
+public:
+    ChainIterator(ChainNode<T>* startNode = nullptr) : current(startNode) {}
+    T& operator*() const { return current->data; }
+    T* operator->() const { return &(current->data); }
+    ChainIterator<T>& operator++()
+    {
+        current = current->link;
+        return *this;
+    }
+    ChainIterator<T> operator++(int)
+    {
+        ChainIterator<T> old = *this;
+        current = current->link;
+        return old;
+    }
+
+    bool operator!=(const ChainIterator<T>& right) const
+    {
+        return current != right.current;
+    }
+
+    bool operator==(const ChainIterator<T>& right) const
+    {
+        return current == right.current;
+    }
+};
+template <class T>
+class Chain
+{
+protected:
+    ChainNode<T>* first;
+    static ChainNode<T>* av;
+
+public:
+    typedef ChainIterator<T> iterator;
+
+    Chain() : first(nullptr) {}
+    virtual ~Chain()
+    {
+        while (first != nullptr)
+        {
+            ChainNode<T>* next = first->link;
+            RetNode(first);
+            first = next;
+        }
+    }
+    static ChainNode<T>* GetNode()
+    {
+        ChainNode<T>* x;
+        if (av != nullptr)
+        {
+            x = av;
+            av = av->link;
+        }
+        else
+        {
+            x = new ChainNode<T>();
+        }
+        return x;
+    }
+    static void RetNode(ChainNode<T>*& x)
+    {
+        if (x != nullptr)
+        {
+            x->link = av;
+            av = x;
+            x = nullptr;
+        }
+    }
+
+    iterator Begin() const { return iterator(first); }
+    iterator End() const { return iterator(nullptr); }
+};
+template <class T>
+ChainNode<T>* Chain<T>::av = nullptr;
+template <class T>
+class CircularChain : public Chain<T>
+{
+protected:
+    ChainNode<T>* header;
+public:
+    typedef ChainIterator<T> iterator;
+
+    CircularChain()
+    {
+        header = Chain<T>::GetNode();
+        header->link = header;
+    }
+
+    ~CircularChain() override
+    {
+        Clear();
+        Chain<T>::RetNode(header);
+    }
+    void Clear() {
+        if (header->link != header) {
+            ChainNode<T>* last = header->link;
+            while (last->link != header) {
+                last = last->link;
+            }
+            last->link = Chain<T>::av;
+            Chain<T>::av = header->link;
+            header->link = header;
+        }
+    }
+    void InsertBack(const T& element) {
+        ChainNode<T>* newNode = Chain<T>::GetNode();
+        newNode->data = element;
+
+        ChainNode<T>* last = header;
+        while (last->link != header) {
+            last = last->link;
+        }
+        newNode->link = header;
+        last->link = newNode;
+    }
+
+    iterator Begin() const { return iterator(header->link); }
+    iterator End() const { return iterator(header); }
+};
+template <class T>
+struct Term {
+    T coef;
+    int exp;
+    Term(T c = 0, int e = 0) : coef(c), exp(e) {}
+};
+
+template <class T = int>
+class Polynomial {
+private:
+    CircularChain<Term<T>> poly;
+
+public:
+    Polynomial() {}
+    Polynomial(const Polynomial<T>& a) {
+        for (typename CircularChain<Term<T>>::iterator it = a.poly.Begin(); it != a.poly.End(); ++it) {
+            poly.InsertBack(*it);
+        }
+    }
+    ~Polynomial() {}
+    const Polynomial<T>& operator=(const Polynomial<T>& a) {
+        if (this != &a) {
+            poly.Clear();
+            for (typename CircularChain<Term<T>>::iterator it = a.poly.Begin(); it != a.poly.End(); ++it) {
+                poly.InsertBack(*it);
+            }
+        }
+        return *this;
+    }
+    Polynomial<T> operator+(const Polynomial<T>& b) const {
+        Polynomial<T> c;
+        auto itA = poly.Begin();
+        auto itB = b.poly.Begin();
+
+        while (itA != poly.End() && itB != b.poly.End()) {
+            if (itA->exp == itB->exp) {
+                T sum = itA->coef + itB->coef;
+                if (sum != 0) {
+                    c.poly.InsertBack(Term<T>(sum, itA->exp));
+                }
+                ++itA;
+                ++itB;
+            }
+            else if (itA->exp > itB->exp) {
+                c.poly.InsertBack(*itA);
+                ++itA;
+            }
+            else {
+                c.poly.InsertBack(*itB);
+                ++itB;
+            }
+        }
+        while (itA != poly.End()) {
+            c.poly.InsertBack(*itA);
+            ++itA;
+        }
+        while (itB != b.poly.End()) {
+            c.poly.InsertBack(*itB);
+            ++itB;
+        }
+        return c;
+    }
+    Polynomial<T> operator-(const Polynomial<T>& b) const {
+        Polynomial<T> c;
+        auto itA = poly.Begin();
+        auto itB = b.poly.Begin();
+
+        while (itA != poly.End() && itB != b.poly.End()) {
+            if (itA->exp == itB->exp) {
+                T diff = itA->coef - itB->coef;
+                if (diff != 0) {
+                    c.poly.InsertBack(Term<T>(diff, itA->exp));
+                }
+                ++itA;
+                ++itB;
+            }
+            else if (itA->exp > itB->exp) {
+                c.poly.InsertBack(*itA);
+                ++itA;
+            }
+            else {
+                c.poly.InsertBack(Term<T>(-(itB->coef), itB->exp));
+                ++itB;
+            }
+        }
+        while (itA != poly.End()) {
+            c.poly.InsertBack(*itA);
+            ++itA;
+        }
+        while (itB != b.poly.End()) {
+            c.poly.InsertBack(Term<T>(-(itB->coef), itB->exp));
+            ++itB;
+        }
+        return c;
+    }
+    Polynomial<T> operator*(const Polynomial<T>& b) const {
+        Polynomial<T> result;
+        for (auto itA = poly.Begin(); itA != poly.End(); ++itA) {
+            Polynomial<T> temp;
+            for (auto itB = b.poly.Begin(); itB != b.poly.End(); ++itB) {
+                T prodCoef = itA->coef * itB->coef;
+                int prodExp = itA->exp + itB->exp;
+                if (prodCoef != 0) {
+                    temp.poly.InsertBack(Term<T>(prodCoef, prodExp));
+                }
+            }
+            result = result + temp;
+        }
+        return result;
+    }
+    float Evaluate(float x) const {
+        float sum = 0.0f;
+        for (auto it = poly.Begin(); it != poly.End(); ++it) {
+            sum += it->coef * pow(x, it->exp);
+        }
+        return sum;
+    }
+    friend istream& operator>>(istream& is, Polynomial<T>& x) {
+        x.poly.Clear();
+        int n;
+        if (!(is >> n)) return is;
+        for (int i = 0; i < n; ++i) {
+            T coef;
+            int exp;
+            is >> coef >> exp;
+            if (coef != 0) {
+                x.poly.InsertBack(Term<T>(coef, exp));
+            }
+        }
+        return is;
+    }
+    friend ostream& operator<<(ostream& os, const Polynomial<T>& x) {
+        int count = 0;
+        for (auto it = x.poly.Begin(); it != x.poly.End(); ++it) {
+            count++;
+        }
+        os << count;
+        for (auto it = x.poly.Begin(); it != x.poly.End(); ++it) {
+            os << " " << it->coef << " " << it->exp;
+        }
+        return os;
+    }
+};
+int main()
+{
+    Polynomial<int> p1, p2;
+    cout << "輸入 P1 (例如 3 2 4 3 2 1 0): ";
+    cin >> p1;
+    cout << "輸入 P2 (例如 2 1 2 -5 0): ";
+    cin >> p2;
+
+    cout << "P1 + P2 = " << (p1 + p2) << endl;
+    cout << "P1 - P2 = " << (p1 - p2) << endl;
+    cout << "P1 * P2 = " << (p1 * p2) << endl;
+    cout << "P1(2.0) = " << p1.Evaluate(2.0f) << endl;
+	return 0;
+}

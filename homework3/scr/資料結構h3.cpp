@@ -291,9 +291,9 @@ public:
 int main()
 {
     Polynomial<int> p1, p2;
-    cout << "輸入 P1 (例如 3 2 4 3 2 1 0): ";
+    cout << "輸入 P1: ";
     cin >> p1;
-    cout << "輸入 P2 (例如 2 1 2 -5 0): ";
+    cout << "輸入 P2: ";
     cin >> p2;
 
     cout << "P1 + P2 = " << (p1 + p2) << endl;

@@ -321,7 +321,7 @@ int main()
 
 ## 效能分析
 
-1. GetNode() / RetNode()
+### 1. GetNode() / RetNode()
 
 1. 時間複雜度:
 

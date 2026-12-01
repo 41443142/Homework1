@@ -27,8 +27,8 @@
    	- Evaluate(float x)：
    		> 簡單來說就是代數進去算答案
 3. 使用 static 宣告 av ，讓程式裡所有多項式物件共用同一條可用空間串列
-4. 取得節點 GetNode()（取代直接寫 new）
-5. 歸還單一節點 RetNode()（取代直接寫 delete）
+4. 寫取得節點 GetNode() 取代直接寫 new
+5. 寫歸還單一節點 RetNode() 取代直接寫 delete
 6. 整條環狀串列回收 Clear():
    - 當執行 operator= 清空舊資料、或是物件離開作用域觸發 ~Polynomial() 解構子時，都會自動呼叫 Clear() 與 RetNode(header)，把所有節點完整歸還進 av
 

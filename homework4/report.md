@@ -5,11 +5,15 @@
 ## 解題說明
 
 1. Matrix(const Matrix& a)
+	- 先準備一份暫存的空維度資訊
+	- 建一個新物件標頭節點headnode,然後headnode的下一項指回開頭
+	- 復用operator=把a的所有非0節點複製到新物件裡
 2. clear()
 	- 假如headnode!=0,直接回傳
 	- 建一個叫cur的陣列,如果cur!=headnode,代表環狀鏈結串列未回到開頭,就一個一個往右刪除
-	- 等空了,刪除headnode,保險起見把headnode設成0
+	- 等空了刪除headnode,保險起見把headnode設成0
 3. operator=(const Matrix& a)
+	- 
 4. findTerm(int r, int c) const
 5. addTerm(int r, int c, int v)
 6. istream& operator>>(istream& is, Matrix& m)

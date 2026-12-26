@@ -29,11 +29,17 @@
 	- 建立ans和定立meta初值 (因為轉置矩陣行與列互換,所以第一格填入col,第二格填入row,最後值填0)
 	- 建立開頭headnode,headnode->right接回開頭
 	- 建立cur代表headnode下一項
-	- 如果cur還沒回到開頭,就填入個座標的值,最後回傳ans
+	- 如果cur還沒回到開頭,就填入座標的值,最後回傳ans
 9. Add(const Matrix& b) const
-
+	- 建立ans和定立meta初值
+	- 建立開頭headnode,headnode->right接回開頭
+	- 如果兩個陣列行或列不相等輸出 "維度不同，無法相加"回傳ans
+	- 建立cur代表headnode下一項
+	- 如果cur還沒回到開頭,就填入座標的值,最後回傳ans (先傳a後傳b)
 10. Sub(const Matrix& b) const
+	- 基本與加法一致 (差異在傳b的值要加個負號,表示加上負數)
 11. Multiply(const Matrix& b) const
+	- 
 
 ## 程式實作
 

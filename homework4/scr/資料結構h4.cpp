@@ -55,7 +55,7 @@ public:
 	Matrix Transpose() const;
 
 private:
-	MatrixNode* headnode; // 標頭節點：triple 存 (rows, cols, nnz)，right 串所有非零節點
+	MatrixNode* headnode;
 
 	void clear();
 	void addTerm(int r, int c, int v);
@@ -138,7 +138,6 @@ void Matrix::addTerm(int r, int c, int v)
 		found->triple.value += v;
 		if (found->triple.value == 0)
 		{
-			// 變成 0 就從串列刪掉
 			MatrixNode* prev = headnode;
 			MatrixNode* cur = headnode->right;
 			while (cur != found)
@@ -226,7 +225,6 @@ Matrix Matrix::Add(const Matrix& b) const
 		return ans;
 	}
 
-	// 先把 a 的非零項放進 ans
 	MatrixNode* cur = headnode->right;
 	while (cur != headnode)
 	{
@@ -234,7 +232,6 @@ Matrix Matrix::Add(const Matrix& b) const
 		cur = cur->right;
 	}
 
-	// 再把 b 的非零項加進 ans（同位置會自動相加）
 	cur = b.headnode->right;
 	while (cur != b.headnode)
 	{
@@ -265,7 +262,6 @@ Matrix Matrix::Sub(const Matrix& b) const
 		cur = cur->right;
 	}
 
-	// b 的項取負號再加進去
 	cur = b.headnode->right;
 	while (cur != b.headnode)
 	{
@@ -288,7 +284,6 @@ Matrix Matrix::Multiply(const Matrix& b) const
 		return ans;
 	}
 
-	// 兩層走訪：a 的 (i, k) 乘上 b 的 (k, j)，累加到 ans 的 (i, j)
 	MatrixNode* pA = headnode->right;
 	while (pA != headnode)
 	{

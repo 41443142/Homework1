@@ -5,6 +5,16 @@
 ## 解題說明
 
 1. Matrix(const Matrix& a)
+2. clear()
+3. operator=(const Matrix& a)
+4. findTerm(int r, int c) const
+5. addTerm(int r, int c, int v)
+6. istream& operator>>(istream& is, Matrix& m)
+7. ostream& operator<<(ostream& os, const Matrix& m)
+8. Transpose() const
+9. Add(const Matrix& b) const
+10. Sub(const Matrix& b) const
+11. Multiply(const Matrix& b) const
 
 ## 程式實作
 

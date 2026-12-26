@@ -13,13 +13,25 @@
 	- 建一個叫cur的陣列,如果cur!=headnode,代表環狀鏈結串列未回到開頭,就一個一個往右刪除
 	- 等空了刪除headnode,保險起見把headnode設成0
 3. operator=(const Matrix& a)
-	- 
+	- 主要功用在於把a的內容完整複製給目前這個物件
 4. findTerm(int r, int c) const
+	- 主要用來確認節點是否存在,有就回傳節點,沒有就回傳0
 5. addTerm(int r, int c, int v)
+	- v=0代表數值為0,直接回傳空值
+	- 建立一個指標叫found,found不為0,v值就累加v
+	- 假如相加完剛好=0,就把那個節點刪除,然後直接回傳空值
+	- 假如found=0,表示原本不存在該座標,所建一個新座標,再接上原本的第一個元素，避免斷鏈
 6. istream& operator>>(istream& is, Matrix& m)
+	- 功能是方便輸入矩陣
 7. ostream& operator<<(ostream& os, const Matrix& m)
-8. Transpose() const
+	- 功能是方便輸出矩陣
+8. Transpose() const (轉置矩陣)
+	- 建立ans和定立meta初值 (因為轉置矩陣行與列互換,所以第一格填入col,第二格填入row,最後值填0)
+	- 建立開頭headnode,headnode->right接回開頭
+	- 建立cur代表headnode下一項
+	- 如果cur還沒回到開頭,就填入個座標的值,最後回傳ans
 9. Add(const Matrix& b) const
+
 10. Sub(const Matrix& b) const
 11. Multiply(const Matrix& b) const
 

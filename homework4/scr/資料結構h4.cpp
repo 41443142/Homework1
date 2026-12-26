@@ -1,5 +1,4 @@
 #include <iostream>
-
 using namespace std;
 
 struct Triple
@@ -23,23 +22,21 @@ private:
 		MatrixNode* next;
 		Triple triple;
 	};
-	MatrixNode(bool, Triple*);
+	MatrixNode(bool b, Triple* t)
+	{
+		head = b;
+		if (b)
+		{
+			right = down = this;
+			next = nullptr;
+		}
+		else
+		{
+			triple = *t;
+			right = down = nullptr;
+		}
+	}
 };
-
-MatrixNode::MatrixNode(bool b, Triple* t)
-{
-	head = b;
-	if (b)
-	{
-		right = down = this;
-		next = nullptr;
-	}
-	else
-	{
-		triple = *t;
-		right = down = nullptr;
-	}
-}
 
 class Matrix
 {
@@ -55,50 +52,34 @@ public:
 	Matrix Add(const Matrix& b) const;
 	Matrix Sub(const Matrix& b) const;
 	Matrix Multiply(const Matrix& b) const;
-	static Matrix Transpose(const Matrix& m);
 	Matrix Transpose() const;
 
 private:
-	MatrixNode* headnode;
+	MatrixNode* headnode; // 標頭節點：triple 存 (rows, cols, nnz)，right 串所有非零節點
 
 	void clear();
-	void insert(int r, int c, int v);
-	MatrixNode* findHead(int idx, bool isRow) const;
+	void addTerm(int r, int c, int v);
+	MatrixNode* findTerm(int r, int c) const;
 };
 
 Matrix::Matrix()
 {
 	Triple meta = { 0, 0, 0 };
 	headnode = new MatrixNode(false, &meta);
-	headnode->right = headnode->down = headnode;
+	headnode->right = headnode;
+	headnode->down = headnode;
 }
 
 void Matrix::clear()
 {
 	if (!headnode) return;
-
-	if (headnode->right != headnode)
+	MatrixNode* cur = headnode->right;
+	while (cur != headnode)
 	{
-		int numRows = headnode->triple.row;
-		int numCols = headnode->triple.col;
-		int p = (numRows > numCols) ? numRows : numCols;
-
-		MatrixNode* curHead = headnode->right;
-		for (int i = 0; i < p; ++i)
-		{
-			MatrixNode* nextHead = curHead->next;
-			MatrixNode* cur = curHead->right;
-			while (cur != curHead)
-			{
-				MatrixNode* del = cur;
-				cur = cur->right;
-				delete del;
-			}
-			delete curHead;
-			curHead = nextHead;
-		}
+		MatrixNode* temp = cur;
+		cur = cur->right;
+		delete temp;
 	}
-
 	delete headnode;
 	headnode = nullptr;
 }
@@ -112,7 +93,7 @@ Matrix::Matrix(const Matrix& a)
 {
 	Triple meta = { 0, 0, 0 };
 	headnode = new MatrixNode(false, &meta);
-	headnode->right = headnode->down = headnode;
+	headnode->right = headnode;
 	*this = a;
 }
 
@@ -121,462 +102,209 @@ Matrix& Matrix::operator=(const Matrix& a)
 	if (this == &a) return *this;
 
 	clear();
-	int numRows = a.headnode->triple.row;
-	int numCols = a.headnode->triple.col;
-	Triple meta = { numRows, numCols, 0 };
+	Triple meta = a.headnode->triple;
+	meta.value = 0;
 	headnode = new MatrixNode(false, &meta);
+	headnode->right = headnode;
 
-	int p = (numRows > numCols) ? numRows : numCols;
-	if (p == 0)
+	MatrixNode* cur = a.headnode->right;
+	while (cur != a.headnode)
 	{
-		headnode->right = headnode->down = headnode;
-		return *this;
+		addTerm(cur->triple.row, cur->triple.col, cur->triple.value);
+		cur = cur->right;
 	}
-
-	MatrixNode** headArr = new MatrixNode * [p];
-	for (int i = 0; i < p; ++i)
-	{
-		headArr[i] = new MatrixNode(true, nullptr);
-	}
-
-	MatrixNode* last = headArr[0];
-	for (int i = 1; i < p; ++i)
-	{
-		last->next = headArr[i];
-		last = headArr[i];
-	}
-	last->next = headnode;
-	headnode->right = headArr[0];
-	headnode->down = headArr[0];
-
-	MatrixNode* srcHead = a.headnode->right;
-	for (int i = 0; i < numRows; ++i)
-	{
-		MatrixNode* cur = srcHead->right;
-		while (cur != srcHead)
-		{
-			insert(cur->triple.row, cur->triple.col, cur->triple.value);
-			cur = cur->right;
-		}
-		srcHead = srcHead->next;
-	}
-
-	delete[] headArr;
 	return *this;
 }
 
-MatrixNode* Matrix::findHead(int idx, bool isRow) const
+MatrixNode* Matrix::findTerm(int r, int c) const
 {
 	MatrixNode* cur = headnode->right;
-	for (int i = 0; i < idx; ++i)
+	while (cur != headnode)
 	{
-		cur = cur->next;
+		if (cur->triple.row == r && cur->triple.col == c)
+			return cur;
+		cur = cur->right;
 	}
-	return (isRow || cur != headnode) ? cur : nullptr;
+	return nullptr;
 }
 
-void Matrix::insert(int r, int c, int v)
+void Matrix::addTerm(int r, int c, int v)
 {
-	int numRows = headnode->triple.row;
-	int numCols = headnode->triple.col;
-	if (r < 0 || r >= numRows || c < 0 || c >= numCols) return;
+	if (v == 0) return;
 
-	MatrixNode* rHead = findHead(r, true);
-	MatrixNode* cHead = findHead(c, false);
-
-	MatrixNode* prevR = rHead;
-	MatrixNode* curR = rHead->right;
-	while (curR != rHead && curR->triple.col < c)
+	MatrixNode* found = findTerm(r, c);
+	if (found != nullptr)
 	{
-		prevR = curR;
-		curR = curR->right;
-	}
-
-	if (curR != rHead && curR->triple.col == c)
-	{
-		if (v == 0)
+		found->triple.value += v;
+		if (found->triple.value == 0)
 		{
-			prevR->right = curR->right;
-			MatrixNode* prevC = cHead;
-			MatrixNode* curC = cHead->down;
-			while (curC != cHead && curC != curR)
+			// 變成 0 就從串列刪掉
+			MatrixNode* prev = headnode;
+			MatrixNode* cur = headnode->right;
+			while (cur != found)
 			{
-				prevC = curC;
-				curC = curC->down;
+				prev = cur;
+				cur = cur->right;
 			}
-			if (curC == curR) prevC->down = curR->down;
-			delete curR;
+			prev->right = found->right;
+			delete found;
 			headnode->triple.value--;
-		}
-		else
-		{
-			curR->triple.value = v;
 		}
 		return;
 	}
 
-	if (v == 0) return;
-
 	Triple t = { r, c, v };
 	MatrixNode* node = new MatrixNode(false, &t);
-	node->right = curR;
-	prevR->right = node;
-
-	MatrixNode* prevC = cHead;
-	MatrixNode* curC = cHead->down;
-	while (curC != cHead && curC->triple.row < r)
-	{
-		prevC = curC;
-		curC = curC->down;
-	}
-	node->down = curC;
-	prevC->down = node;
+	node->right = headnode->right;
+	headnode->right = node;
 	headnode->triple.value++;
 }
 
 istream& operator>>(istream& is, Matrix& m)
 {
-	int numRows, numCols, numTerms;
-	if (!(is >> numRows >> numCols >> numTerms)) return is;
+	int rows, cols, terms;
+	is >> rows >> cols >> terms;
 
 	m.clear();
-	Triple meta = { numRows, numCols, 0 };
+	Triple meta = { rows, cols, 0 };
 	m.headnode = new MatrixNode(false, &meta);
+	m.headnode->right = m.headnode;
 
-	int p = (numRows > numCols) ? numRows : numCols;
-	if (p == 0)
-	{
-		m.headnode->right = m.headnode->down = m.headnode;
-		return is;
-	}
-
-	MatrixNode** headArr = new MatrixNode * [p];
-	for (int i = 0; i < p; ++i)
-	{
-		headArr[i] = new MatrixNode(true, nullptr);
-	}
-
-	MatrixNode* last = headArr[0];
-	for (int i = 1; i < p; ++i)
-	{
-		last->next = headArr[i];
-		last = headArr[i];
-	}
-	last->next = m.headnode;
-	m.headnode->right = headArr[0];
-	m.headnode->down = headArr[0];
-
-	for (int k = 0; k < numTerms; ++k)
+	for (int i = 0; i < terms; ++i)
 	{
 		int r, c, v;
 		is >> r >> c >> v;
-		m.insert(r, c, v);
+		m.addTerm(r, c, v);
 	}
-
-	delete[] headArr;
 	return is;
 }
 
 ostream& operator<<(ostream& os, const Matrix& m)
 {
-	int numRows = m.headnode->triple.row;
-	int numCols = m.headnode->triple.col;
-	int numTerms = m.headnode->triple.value;
+	os << m.headnode->triple.row << " "
+	   << m.headnode->triple.col << " "
+	   << m.headnode->triple.value << "\n";
 
-	os << numRows << " " << numCols << " " << numTerms << "\n";
-	MatrixNode* curHead = m.headnode->right;
-	for (int i = 0; i < numRows; ++i)
+	MatrixNode* cur = m.headnode->right;
+	while (cur != m.headnode)
 	{
-		MatrixNode* cur = curHead->right;
-		while (cur != curHead)
-		{
-			os << cur->triple.row << " " << cur->triple.col << " " << cur->triple.value << "\n";
-			cur = cur->right;
-		}
-		curHead = curHead->next;
+		os << cur->triple.row << " "
+		   << cur->triple.col << " "
+		   << cur->triple.value << "\n";
+		cur = cur->right;
 	}
 	return os;
 }
 
-Matrix Matrix::Transpose(const Matrix& m)
-{
-	return m.Transpose();
-}
-
 Matrix Matrix::Transpose() const
 {
-	int numRows = headnode->triple.row;
-	int numCols = headnode->triple.col;
+	Matrix ans;
+	Triple meta = { headnode->triple.col, headnode->triple.row, 0 };
+	ans.headnode = new MatrixNode(false, &meta);
+	ans.headnode->right = ans.headnode;
 
-	Matrix result;
-	result.clear();
-	Triple meta = { numCols, numRows, 0 };
-	result.headnode = new MatrixNode(false, &meta);
-
-	int p = (numCols > numRows) ? numCols : numRows;
-	if (p == 0)
+	MatrixNode* cur = headnode->right;
+	while (cur != headnode)
 	{
-		result.headnode->right = result.headnode->down = result.headnode;
-		return result;
+		ans.addTerm(cur->triple.col, cur->triple.row, cur->triple.value);
+		cur = cur->right;
 	}
-
-	MatrixNode** headArr = new MatrixNode * [p];
-	for (int i = 0; i < p; ++i) headArr[i] = new MatrixNode(true, nullptr);
-	MatrixNode* last = headArr[0];
-	for (int i = 1; i < p; ++i)
-	{
-		last->next = headArr[i];
-		last = headArr[i];
-	}
-	last->next = result.headnode;
-	result.headnode->right = headArr[0];
-	result.headnode->down = headArr[0];
-	delete[] headArr;
-
-	MatrixNode* curHead = headnode->right;
-	for (int i = 0; i < numRows; ++i)
-	{
-		MatrixNode* cur = curHead->right;
-		while (cur != curHead)
-		{
-			result.insert(cur->triple.col, cur->triple.row, cur->triple.value);
-			cur = cur->right;
-		}
-		curHead = curHead->next;
-	}
-	return result;
+	return ans;
 }
 
 Matrix Matrix::Add(const Matrix& b) const
 {
-	int numRows = headnode->triple.row;
-	int numCols = headnode->triple.col;
+	Matrix ans;
+	Triple meta = { headnode->triple.row, headnode->triple.col, 0 };
+	ans.headnode = new MatrixNode(false, &meta);
+	ans.headnode->right = ans.headnode;
 
-	Matrix result;
-	result.clear();
-	Triple meta = { numRows, numCols, 0 };
-	result.headnode = new MatrixNode(false, &meta);
-
-	int p = (numRows > numCols) ? numRows : numCols;
-	if (p == 0)
+	if (headnode->triple.row != b.headnode->triple.row ||
+		headnode->triple.col != b.headnode->triple.col)
 	{
-		result.headnode->right = result.headnode->down = result.headnode;
-		return result;
+		cout << "維度不同，無法相加" << endl;
+		return ans;
 	}
 
-	MatrixNode** headArr = new MatrixNode * [p];
-	for (int i = 0; i < p; ++i) headArr[i] = new MatrixNode(true, nullptr);
-	MatrixNode* last = headArr[0];
-	for (int i = 1; i < p; ++i)
+	// 先把 a 的非零項放進 ans
+	MatrixNode* cur = headnode->right;
+	while (cur != headnode)
 	{
-		last->next = headArr[i];
-		last = headArr[i];
-	}
-	last->next = result.headnode;
-	result.headnode->right = headArr[0];
-	result.headnode->down = headArr[0];
-	delete[] headArr;
-
-	if (numRows != b.headnode->triple.row || numCols != b.headnode->triple.col)
-	{
-		cerr << "矩陣維度不符，無法相加" << endl;
-		return result;
+		ans.addTerm(cur->triple.row, cur->triple.col, cur->triple.value);
+		cur = cur->right;
 	}
 
-	MatrixNode* hA = headnode->right;
-	MatrixNode* hB = b.headnode->right;
-	for (int i = 0; i < numRows; ++i)
+	// 再把 b 的非零項加進 ans（同位置會自動相加）
+	cur = b.headnode->right;
+	while (cur != b.headnode)
 	{
-		MatrixNode* pA = hA->right;
-		MatrixNode* pB = hB->right;
-		while (pA != hA && pB != hB)
-		{
-			if (pA->triple.col < pB->triple.col)
-			{
-				result.insert(i, pA->triple.col, pA->triple.value);
-				pA = pA->right;
-			}
-			else if (pB->triple.col < pA->triple.col)
-			{
-				result.insert(i, pB->triple.col, pB->triple.value);
-				pB = pB->right;
-			}
-			else
-			{
-				int sum = pA->triple.value + pB->triple.value;
-				if (sum != 0) result.insert(i, pA->triple.col, sum);
-				pA = pA->right;
-				pB = pB->right;
-			}
-		}
-		while (pA != hA)
-		{
-			result.insert(i, pA->triple.col, pA->triple.value);
-			pA = pA->right;
-		}
-		while (pB != hB)
-		{
-			result.insert(i, pB->triple.col, pB->triple.value);
-			pB = pB->right;
-		}
-		hA = hA->next;
-		hB = hB->next;
+		ans.addTerm(cur->triple.row, cur->triple.col, cur->triple.value);
+		cur = cur->right;
 	}
-	return result;
+	return ans;
 }
 
 Matrix Matrix::Sub(const Matrix& b) const
 {
-	int numRows = headnode->triple.row;
-	int numCols = headnode->triple.col;
+	Matrix ans;
+	Triple meta = { headnode->triple.row, headnode->triple.col, 0 };
+	ans.headnode = new MatrixNode(false, &meta);
+	ans.headnode->right = ans.headnode;
 
-	Matrix result;
-	result.clear();
-	Triple meta = { numRows, numCols, 0 };
-	result.headnode = new MatrixNode(false, &meta);
-
-	int p = (numRows > numCols) ? numRows : numCols;
-	if (p == 0)
+	if (headnode->triple.row != b.headnode->triple.row ||
+		headnode->triple.col != b.headnode->triple.col)
 	{
-		result.headnode->right = result.headnode->down = result.headnode;
-		return result;
+		cout << "維度不同，無法相減" << endl;
+		return ans;
 	}
 
-	MatrixNode** headArr = new MatrixNode * [p];
-	for (int i = 0; i < p; ++i) headArr[i] = new MatrixNode(true, nullptr);
-	MatrixNode* last = headArr[0];
-	for (int i = 1; i < p; ++i)
+	MatrixNode* cur = headnode->right;
+	while (cur != headnode)
 	{
-		last->next = headArr[i];
-		last = headArr[i];
-	}
-	last->next = result.headnode;
-	result.headnode->right = headArr[0];
-	result.headnode->down = headArr[0];
-	delete[] headArr;
-
-	if (numRows != b.headnode->triple.row || numCols != b.headnode->triple.col)
-	{
-		cerr << "矩陣維度不符，無法相減" << endl;
-		return result;
+		ans.addTerm(cur->triple.row, cur->triple.col, cur->triple.value);
+		cur = cur->right;
 	}
 
-	MatrixNode* hA = headnode->right;
-	MatrixNode* hB = b.headnode->right;
-	for (int i = 0; i < numRows; ++i)
+	// b 的項取負號再加進去
+	cur = b.headnode->right;
+	while (cur != b.headnode)
 	{
-		MatrixNode* pA = hA->right;
-		MatrixNode* pB = hB->right;
-		while (pA != hA && pB != hB)
-		{
-			if (pA->triple.col < pB->triple.col)
-			{
-				result.insert(i, pA->triple.col, pA->triple.value);
-				pA = pA->right;
-			}
-			else if (pB->triple.col < pA->triple.col)
-			{
-				result.insert(i, pB->triple.col, -pB->triple.value);
-				pB = pB->right;
-			}
-			else
-			{
-				int diff = pA->triple.value - pB->triple.value;
-				if (diff != 0) result.insert(i, pA->triple.col, diff);
-				pA = pA->right;
-				pB = pB->right;
-			}
-		}
-		while (pA != hA)
-		{
-			result.insert(i, pA->triple.col, pA->triple.value);
-			pA = pA->right;
-		}
-		while (pB != hB)
-		{
-			result.insert(i, pB->triple.col, -pB->triple.value);
-			pB = pB->right;
-		}
-		hA = hA->next;
-		hB = hB->next;
+		ans.addTerm(cur->triple.row, cur->triple.col, -cur->triple.value);
+		cur = cur->right;
 	}
-	return result;
+	return ans;
 }
 
 Matrix Matrix::Multiply(const Matrix& b) const
 {
-	int numRows = headnode->triple.row;
-	int numCols = headnode->triple.col;
-	int bRows = b.headnode->triple.row;
-	int bCols = b.headnode->triple.col;
+	Matrix ans;
+	Triple meta = { headnode->triple.row, b.headnode->triple.col, 0 };
+	ans.headnode = new MatrixNode(false, &meta);
+	ans.headnode->right = ans.headnode;
 
-	Matrix result;
-	result.clear();
-	Triple meta = { numRows, bCols, 0 };
-	result.headnode = new MatrixNode(false, &meta);
-
-	int p = (numRows > bCols) ? numRows : bCols;
-	if (p == 0)
+	if (headnode->triple.col != b.headnode->triple.row)
 	{
-		result.headnode->right = result.headnode->down = result.headnode;
-		return result;
+		cout << "維度不符，無法相乘" << endl;
+		return ans;
 	}
 
-	MatrixNode** headArr = new MatrixNode * [p];
-	for (int i = 0; i < p; ++i) headArr[i] = new MatrixNode(true, nullptr);
-	MatrixNode* last = headArr[0];
-	for (int i = 1; i < p; ++i)
+	// 兩層走訪：a 的 (i, k) 乘上 b 的 (k, j)，累加到 ans 的 (i, j)
+	MatrixNode* pA = headnode->right;
+	while (pA != headnode)
 	{
-		last->next = headArr[i];
-		last = headArr[i];
-	}
-	last->next = result.headnode;
-	result.headnode->right = headArr[0];
-	result.headnode->down = headArr[0];
-	delete[] headArr;
-
-	if (numCols != bRows)
-	{
-		cerr << "矩陣維度不符，無法相乘" << endl;
-		return result;
-	}
-
-	Matrix bT = b.Transpose();
-	MatrixNode* hA = headnode->right;
-	for (int i = 0; i < numRows; ++i)
-	{
-		if (hA->right != hA)
+		MatrixNode* pB = b.headnode->right;
+		while (pB != b.headnode)
 		{
-			MatrixNode* hBT = bT.headnode->right;
-			for (int j = 0; j < bCols; ++j)
+			if (pA->triple.col == pB->triple.row)
 			{
-				MatrixNode* pA = hA->right;
-				MatrixNode* pB = hBT->right;
-				int dot = 0;
-				while (pA != hA && pB != hBT)
-				{
-					if (pA->triple.col < pB->triple.col)
-					{
-						pA = pA->right;
-					}
-					else if (pB->triple.col < pA->triple.col)
-					{
-						pB = pB->right;
-					}
-					else
-					{
-						dot += pA->triple.value * pB->triple.value;
-						pA = pA->right;
-						pB = pB->right;
-					}
-				}
-				if (dot != 0) result.insert(i, j, dot);
-				hBT = hBT->next;
+				ans.addTerm(pA->triple.row, pB->triple.col,
+							pA->triple.value * pB->triple.value);
 			}
+			pB = pB->right;
 		}
-		hA = hA->next;
+		pA = pA->right;
 	}
-	return result;
+	return ans;
 }
 
 int main()
@@ -588,65 +316,42 @@ int main()
 	cin >> a;
 	cout << "請輸入矩陣b" << endl;
 	cin >> b;
-	while (s==1)
+
+	while (s == 1)
 	{
-		cout << "請輸入操作選項(1:矩陣加法, 2:矩陣減法, 3:矩陣乘法, 4:矩陣轉置, 5:輸出矩陣a,b矩陣):";
+		cout << "請輸入操作選項(1:矩陣加法, 2:矩陣減法, 3:矩陣乘法, 4:矩陣轉置, 5:輸出矩陣a,b矩陣, 6:結束):";
 		cin >> op;
 		switch (op)
 		{
 		case 1:
-		{
-			Matrix c = a.Add(b);
-			cout << c;
+			cout << a.Add(b);
 			break;
-		}
 		case 2:
-		{
-			Matrix c = a.Sub(b);
-			cout << c;
+			cout << a.Sub(b);
 			break;
-		}
 		case 3:
-		{
-			Matrix c = a.Multiply(b);
-			cout << c;
+			cout << a.Multiply(b);
 			break;
-		}
 		case 4:
 		{
 			char n;
 			cout << "請選擇要轉置的矩陣(a/b): ";
 			cin >> n;
-			if (n == 'a' || n == 'A')
-			{
-				cout << Matrix::Transpose(a);
-			}
-			else if (n == 'b' || n == 'B')
-			{
-				cout << Matrix::Transpose(b);
-			}
-			else
-			{
-				cout << "輸入錯誤" << endl;
-			}
+			if (n == 'a' || n == 'A') cout << a.Transpose();
+			else if (n == 'b' || n == 'B') cout << b.Transpose();
+			else cout << "輸入錯誤" << endl;
 			break;
 		}
 		case 5:
-		{
 			cout << "矩陣a:\n" << a;
 			cout << "矩陣b:\n" << b;
 			break;
-		}
 		case 6:
-		{
 			s = 0;
 			break;
-		}
 		default:
-		{
 			cout << "輸入錯誤" << endl;
 			break;
-		}
 		}
 	}
 	return 0;

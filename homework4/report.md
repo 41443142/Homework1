@@ -4,7 +4,7 @@
 
 ## 解題說明
 
-
+1. Matrix(const Matrix& a)
 
 ## 程式實作
 

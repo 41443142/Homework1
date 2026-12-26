@@ -4,37 +4,11 @@
 
 ## 解題說明
 
-1. 先宣告題目提供的類別，然後完善類別(找之前寫過部分)
-2. 完成基礎類別後，開始完善功能，從題目提供的 a 做到 i
-	- operator>>:
-		> 先清空舊資料，讀取項數 n，接著跑 n 次迴圈讀取 coef 與 exp，只要係數不為 0 就插入串列
-	- operator<<：
-  		> 先走訪一圈計算總共有幾項，先輸出 count，再依序輸出每一項的 coef 與 exp
-	- 複製建構子 Polynomial(const Polynomial<T>& a)：
-		> 逐一走訪 a.poly，將每一項複製並 InsertBack 到新物件的 poly 中
-  	- 指派運算子 operator=：
-     	> 先檢查 if (this != &a)，防止自我指派時誤刪自己
-      	> 呼叫 poly.Clear() 把自己原本的節點歸還給 av
-    	> 逐項複製 a 的內容進來，最後回傳 *this
-	- 解構子 ~CircularChain() / ~Polynomial()：
-		> 先呼叫 Clear() 回收所有資料節點，再呼叫 RetNode(header) 把標頭節點本身也歸還給 av
-  	- 加法 operator+：
-  	  	> 使用雙指標概念，同時從兩多項式開頭往後比對，最後兩個 while 迴圈負責把還沒走完的那一條多項式的剩餘項全部補進結果中
-	- 減法 operator-：
-		> 跟邏輯跟加法一樣，差別在於同指數時係數相減，以及單獨出現 itB 的項目時要加上負號
-  	- 乘法 operator*：
-     	> 採用雙層迴圈，係數相乘指數相加，存成暫存多項式 temp，再利用寫好的 result = result + temp 自動合併同類項
-   	- Evaluate(float x)：
-   		> 簡單來說就是代數進去算答案
-3. 使用 static 宣告 av ，讓程式裡所有多項式物件共用同一條可用空間串列
-4. 寫取得節點 GetNode() 取代直接寫 new
-5. 寫歸還單一節點 RetNode() 取代直接寫 delete
-6. 整條環狀串列回收 Clear():
-   - 當執行 operator= 清空舊資料、或是物件離開作用域觸發 ~Polynomial() 解構子時，都會自動呼叫 Clear() 與 RetNode(header)，把所有節點完整歸還進 av
+
 
 ## 程式實作
 
-以下為第一題程式碼：
+以下為程式碼：
 
 ```cpp
 #include <iostream>

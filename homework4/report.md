@@ -30,16 +30,21 @@
 	- 建立開頭headnode,headnode->right接回開頭
 	- 建立cur代表headnode下一項
 	- 如果cur還沒回到開頭,就填入座標的值,最後回傳ans
-9. Add(const Matrix& b) const
+9. Add(const Matrix& b) const (陣列加法)
 	- 建立ans和定立meta初值
 	- 建立開頭headnode,headnode->right接回開頭
-	- 如果兩個陣列行或列不相等輸出 "維度不同，無法相加"回傳ans
+	- 如果兩個陣列行或列不相等輸出 "維度不同，無法相加" 並回傳ans
 	- 建立cur代表headnode下一項
 	- 如果cur還沒回到開頭,就填入座標的值,最後回傳ans (先傳a後傳b)
-10. Sub(const Matrix& b) const
+10. Sub(const Matrix& b) const (陣列減法)
 	- 基本與加法一致 (差異在傳b的值要加個負號,表示加上負數)
-11. Multiply(const Matrix& b) const
-	- 
+11. Multiply(const Matrix& b) const (陣列乘法)
+	- 建立ans和定立meta初值 (因為乘法算術原因,列乘以行,所以第一格填a的row,第二格填b的col,最後值填0)
+	- 建立開頭headnode,headnode->right接回開頭
+	- 如果a的col不等於b的row輸出 "維度不同，無法相加" 並回傳ans
+	- 建立pA為headnode的下一項,pB為b的headnode下一項
+	- 用雙迴圈來處理計算部分,如果a的col等於b的row,用addTerm最後一格直接相乘
+	- 回傳ans
 
 ## 程式實作
 
